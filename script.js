@@ -12,11 +12,28 @@ const inputCadence = document.querySelector('.form__input--cadence');
 const inputElevation = document.querySelector('.form__input--elevation');
 
 // GETTING CURRENT POSITION USEING GEO LOCATION API
-navigator.geolocation.getCurrentPosition(function (position) {
-    const { latitude } = position.coords;
-    const { longitude } = position.coords;
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function (position) {
+        const { latitude } = position.coords;
+        const { longitude } = position.coords;
 
-    console.log(`https://www.google.com/maps/@${latitude},${longitude}`);
-}, function () {
-    alert('could not get your position');
-})
+        console.log(`https://www.google.com/maps/@${latitude},${longitude}`);
+        const coords = [latitude, longitude];
+
+        // DISPLAY MAP USING LEAFLET
+        const map = L.map('map').setView(coords, 15);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        }).addTo(map);
+
+        L.marker(coords)
+            .addTo(map)
+            .bindPopup('Your location')
+            .openPopup();
+
+    }, function () {
+        alert('could not get your position');
+    })
+}
