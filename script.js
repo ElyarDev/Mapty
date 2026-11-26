@@ -28,10 +28,23 @@ if (navigator.geolocation) {
                 '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         }).addTo(map);
 
-        L.marker(coords)
-            .addTo(map)
-            .bindPopup('Your location')
-            .openPopup();
+        // DISPLAY A MARKER ON MAP
+        map.on('click', function (mapEvent) {
+            console.log(mapEvent);
+            const { lat, lng } = mapEvent.latlng;
+
+            L.marker([lat, lng])
+                .addTo(map)
+                .bindPopup(L.popup({
+                    maxwidth: 250,
+                    minwidth: 100,
+                    autoClose: false,
+                    closeOnClick: false,
+                    className: 'running-popup'
+                }))
+                .setPopupContent('Workout')
+                .openPopup();
+        })
 
     }, function () {
         alert('could not get your position');
