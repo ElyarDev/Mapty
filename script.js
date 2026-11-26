@@ -12,63 +12,80 @@ const inputDuration = document.querySelector('.form__input--duration');
 const inputCadence = document.querySelector('.form__input--cadence');
 const inputElevation = document.querySelector('.form__input--elevation');
 
-let map, mapEvent;
+class App {
+    #map;
+    #mapEvent;
 
-// GETTING CURRENT POSITION USEING GEO LOCATION API
-if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(function (position) {
-        const { latitude } = position.coords;
-        const { longitude } = position.coords;
+    constructor() {
+        // CALLING THE GETPOSITION
+        this._getPosition();
+
+        // SUBMITTING THE FORM
+        form.addEventListener('submit', this._newWorkout.bind(this));
+
+        // CHANGING THE INPUT TYPE
+        inputType.addEventListener('change', this._toggleElevationField);
+    }
+
+    _getPosition() {
+        // GETTING CURRENT POSITION USEING GEO LOCATION API
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(this._loadMap.bind(this), function () {
+                alert('could not get your position');
+            })
+        }
+    }
+
+    _loadMap(position) {
+        const { latitude, longitude } = position.coords;
 
         console.log(`https://www.google.com/maps/@${latitude},${longitude}`);
         const coords = [latitude, longitude];
 
         // DISPLAY MAP USING LEAFLET
-        map = L.map('map').setView(coords, 15);
+        this.#map = L.map('map').setView(coords, 15);
 
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution:
                 '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        }).addTo(map);
+        }).addTo(this.#map);
 
         // HANDLING CLICKS ON MAP
-        map.on('click', function (mapE) {
-            mapEvent = mapE;
-            form.classList.remove('hidden');
-            inputDistance.focus();
-        })
+        this.#map.on('click', this._showForm.bind(this));
+    }
 
-    }, function () {
-        alert('could not get your position');
-    })
+    _showForm(mapE) {
+        this.#mapEvent = mapE;
+        form.classList.remove('hidden');
+        inputDistance.focus();
+    }
+
+    _toggleElevationField() {
+        inputElevation.closest('.form__row').classList.toggle('form__row--hidden');
+        inputCadence.closest('.form__row').classList.toggle('form__row--hidden');
+    }
+
+    _newWorkout(e) {
+        e.preventDefault();
+
+        // CLEAR INPUT FIELDS
+        inputDistance.value = inputDuration.value = inputCadence.value = inputElevation.value = '';
+
+        // DISPLAY A MARKER ON MAP (AFTER SUBMITTING THE FORM)
+        const { lat, lng } = this.#mapEvent.latlng;
+
+        L.marker([lat, lng])
+            .addTo(this.#map)
+            .bindPopup(L.popup({
+                maxwidth: 250,
+                minwidth: 100,
+                autoClose: false,
+                closeOnClick: false,
+                className: 'running-popup'
+            }))
+            .setPopupContent('Workout')
+            .openPopup();
+    }
 }
 
-// SUBMITTING THE FORM
-form.addEventListener('submit', function (e) {
-    e.preventDefault();
-
-    // CLEAR INPUT FIELDS
-    inputDistance.value = inputDuration.value = inputCadence.value = inputElevation.value = '';
-
-    // DISPLAY A MARKER ON MAP (AFTER SUBMITTING THE FORM)
-    console.log(mapEvent);
-    const { lat, lng } = mapEvent.latlng;
-
-    L.marker([lat, lng])
-        .addTo(map)
-        .bindPopup(L.popup({
-            maxwidth: 250,
-            minwidth: 100,
-            autoClose: false,
-            closeOnClick: false,
-            className: 'running-popup'
-        }))
-        .setPopupContent('Workout')
-        .openPopup();
-})
-
-// CHANGING THE INPUT TYPE
-inputType.addEventListener('change', function () {
-    inputElevation.closest('.form__row').classList.toggle('form__row--hidden');
-    inputCadence.closest('.form__row').classList.toggle('form__row--hidden');
-})
+const app = new App();
