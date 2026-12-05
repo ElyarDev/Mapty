@@ -28,6 +28,8 @@ class Workout {
 
 // RUNNING WORKOUT
 class Running extends Workout {
+    type = 'running';
+
     constructor(coords, distance, duration, cadence) {
         super(coords, distance, duration);
         this.cadence = cadence;
@@ -43,6 +45,8 @@ class Running extends Workout {
 
 // CYCLING WORKOUT
 class Cycling extends Workout {
+    type = 'cycling';
+
     constructor(coords, distance, duration, elevationGain) {
         super(coords, distance, duration);
         this.elevationGain = elevationGain;
@@ -65,6 +69,8 @@ class Cycling extends Workout {
 class App {
     #map;
     #mapEvent;
+
+    #workouts = [];
 
     constructor() {
         // CALLING THE GETPOSITION
@@ -116,24 +122,69 @@ class App {
     }
 
     _newWorkout(e) {
+        const validInputs = (...inputs) => inputs.every(inp => Number.isFinite(inp));
+
+        const allPositive = (...inputs) => inputs.every(inp => inp > 0);
+
         e.preventDefault();
 
-        // CLEAR INPUT FIELDS
-        inputDistance.value = inputDuration.value = inputCadence.value = inputElevation.value = '';
+        // GET DATA FROM FORM
+        const type = inputType.value;
+        const distance = +inputDistance.value;
+        const duration = +inputDuration.value;
 
-        // DISPLAY A MARKER ON MAP (AFTER SUBMITTING THE FORM)
         const { lat, lng } = this.#mapEvent.latlng;
+        let workout;
 
-        L.marker([lat, lng])
+        // IF WORKOUT RUNNING, CREATE RUNNING OBJECT
+        if (type === 'running') {
+            const cadence = +inputCadence.value;
+
+            // CHECK IF DATA IS VALID
+            if (!validInputs(distance, duration, cadence) || !allPositive(distance, duration, cadence)) {
+                return alert('Inputs have to be positive numbers!');
+            }
+
+            workout = new Running([lat, lng], distance, duration, cadence);
+        }
+
+        // IF WORKOUT CYCLING, CREATE CYCLING OBJECT
+        if (type === 'cycling') {
+            const elevation = +inputElevation.value;
+
+            // CHECK IF DATA IS VALID
+            if (!validInputs(distance, duration, elevation) || !allPositive(distance, duration)) {
+                return alert('Inputs have to be positive numbers!');
+            }
+
+            workout = new Cycling([lat, lng], distance, duration, elevation);
+        }
+
+        // ADD NEW OBJECT TO WORKOUT ARRAY
+        this.#workouts.push(workout);
+        console.log(workout);
+
+        // GET MARKER
+        this.renderWorkoutMarker(workout);
+
+        // RENDER WORKOUT ON LIST
+
+        // HIDE FORM + CLEAR INPUT FIELDS
+        inputDistance.value = inputDuration.value = inputCadence.value = inputElevation.value = '';
+    }
+
+    // RENDER WORKOUT ON MAP AS MARKER
+    renderWorkoutMarker = (workout) => {
+        L.marker(workout.coords)
             .addTo(this.#map)
             .bindPopup(L.popup({
                 maxwidth: 250,
                 minwidth: 100,
                 autoClose: false,
                 closeOnClick: false,
-                className: 'running-popup'
+                className: `${workout.type}-popup`
             }))
-            .setPopupContent('Workout')
+            .setPopupContent('workout')
             .openPopup();
     }
 }
