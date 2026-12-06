@@ -1,7 +1,5 @@
 'use strict';
 
-
-
 // SELECTING ELEMENTS
 const form = document.querySelector('.form');
 const containerWorkouts = document.querySelector('.workouts');
@@ -33,9 +31,9 @@ class Workout {
             ${this.date.getDate()} `
     }
 
-    // click() {
-    //     this.clicks++;
-    // }
+    click() {
+        this.clicks++;
+    }
 }
 
 // RUNNING WORKOUT
@@ -85,8 +83,11 @@ class App {
     #workouts = [];
 
     constructor() {
-        // CALLING THE GETPOSITION
+        // GET USERS POSITION
         this._getPosition();
+
+        // GET DATA FROM LOCAL STORAGE
+        this._getLocalStorage();
 
         // SUBMITTING THE FORM
         form.addEventListener('submit', this._newWorkout.bind(this));
@@ -122,6 +123,11 @@ class App {
 
         // HANDLING CLICKS ON MAP
         this.#map.on('click', this._showForm.bind(this));
+
+        // RENDER MARKERS
+        this.#workouts.forEach((work) => {
+            this._renderWorkoutMarker(work);
+        })
     }
 
     _showForm(mapE) {
@@ -187,7 +193,6 @@ class App {
 
         // ADD NEW OBJECT TO WORKOUT ARRAY
         this.#workouts.push(workout);
-        console.log(workout);
 
         // GET MARKER
         this._renderWorkoutMarker(workout);
@@ -197,6 +202,9 @@ class App {
 
         // HIDE FORM + CLEAR INPUT FIELDS
         this._hideForm();
+
+        // SET LOCAL STORAGE TO ALL WORKOUTS
+        this._setLocalStorage();
     }
 
     // RENDER WORKOUT ON MAP AS MARKER
@@ -281,6 +289,32 @@ class App {
 
         // USING THE PUBLIC INTERFACE
         // workout.click();
+    }
+
+    // USING LOCAL STORAGE
+    _setLocalStorage() {
+        localStorage.setItem('workouts', JSON.stringify(this.#workouts))
+    }
+
+    _getLocalStorage() {
+        const data = JSON.parse(localStorage.getItem('workouts'));
+
+        // IF THERE IS NO DATA
+        if (!data) return;
+
+        this.#workouts = data;
+
+        // RENDER WORKOUTS
+        this.#workouts.forEach((work) => {
+            this._renderWorkout(work);
+        })
+    }
+
+    // RESET THE WORKOUTS
+    reset() {
+        localStorage.removeItem('workouts');
+
+        location.reload();
     }
 }
 
