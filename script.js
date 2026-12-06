@@ -18,6 +18,8 @@ class Workout {
     // UNIQE ID
     id = (Date.now() + '').slice(-10);
 
+    clicks = 0;
+
     constructor(coords, distance, duration) {
         this.coords = coords;
         this.distance = distance;  // in km
@@ -30,6 +32,10 @@ class Workout {
         this.description = `${this.type[0].toUpperCase()}${this.type.slice(1)} on ${months[this.date.getMonth()]}
             ${this.date.getDate()} `
     }
+
+    // click() {
+    //     this.clicks++;
+    // }
 }
 
 // RUNNING WORKOUT
@@ -73,6 +79,7 @@ class Cycling extends Workout {
 // APPLICATION
 class App {
     #map;
+    #mapZoomLevel = 15;
     #mapEvent;
 
     #workouts = [];
@@ -86,6 +93,8 @@ class App {
 
         // CHANGING THE INPUT TYPE
         inputType.addEventListener('change', this._toggleElevationField);
+
+        containerWorkouts.addEventListener('click', this._moveToPopup.bind(this));
     }
 
     _getPosition() {
@@ -104,7 +113,7 @@ class App {
         const coords = [latitude, longitude];
 
         // DISPLAY MAP USING LEAFLET
-        this.#map = L.map('map').setView(coords, 15);
+        this.#map = L.map('map').setView(coords, this.#mapZoomLevel);
 
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution:
@@ -254,6 +263,24 @@ class App {
         }
 
         form.insertAdjacentHTML('afterend', html);
+    }
+
+    // MOVE TO MARKER ON CLICK
+    _moveToPopup(e) {
+        const workoutEl = e.target.closest('.workout');
+
+        if (!workoutEl) return;
+
+        const workout = this.#workouts.find((work) => work.id === workoutEl.dataset.id);
+        this.#map.setView(workout.coords, this.#mapZoomLevel, {
+            animate: true,
+            pan: {
+                duration: 1
+            }
+        })
+
+        // USING THE PUBLIC INTERFACE
+        // workout.click();
     }
 }
 
